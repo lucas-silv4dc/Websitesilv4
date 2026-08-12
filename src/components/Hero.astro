@@ -1,0 +1,436 @@
+---
+/**
+ * Hero — Figma "Site Futura Holding", node 20:57 (Desktop WebSite).
+ *
+ * A prancheta original é 1920x1080. Todas as posições abaixo são a mesma
+ * geometria do Figma convertida em porcentagem, então o desenho continua
+ * proporcional em qualquer tela em vez de quebrar fora de 1920.
+ */
+
+/* Propriedades externas abrem em aba nova: são sites separados do Lucas, e o
+   visitante não deveria perder este ao clicar. rel="noopener" é obrigatório —
+   sem ele a página de destino ganha acesso a window.opener. */
+const nav = [
+  { label: 'Home', href: '/' },
+  { label: 'História', href: '#historia' },
+  { label: 'Futura', href: 'https://futuramarketingdesignia.lovable.app/', externo: true },
+];
+---
+
+<section class="hero" aria-label="Abertura">
+  <nav class="hero__nav" aria-label="Navegação principal">
+    {
+      nav.map((item) => (
+        <a
+          class="hero__navlink"
+          href={item.href}
+          target={item.externo ? '_blank' : undefined}
+          rel={item.externo ? 'noopener noreferrer' : undefined}
+        >
+          {item.label}
+          {item.externo && <span class="sr-only"> (abre em nova aba)</span>}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="hero__stage">
+    <video
+      class="hero__video"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="auto"
+      poster="/media/hero-poster.webp"
+      aria-hidden="true"
+    >
+      <source src="/media/hero.mp4" type="video/mp4" />
+    </video>
+  </div>
+
+  <a
+    class="hero__portfolio"
+    href="https://lucassilv4.myportfolio.com/"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    <span class="hero__portfolio-label">Portfolio</span>
+    <span class="sr-only"> (abre em nova aba)</span>
+    <span class="play" aria-hidden="true">
+      <span class="play__rot">
+        <svg
+          class="play__glyph"
+          width="45.8993"
+          height="39.75"
+          viewBox="0 0 45.8993 39.75"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M22.9497 0L45.8993 39.75H0L22.9497 0Z" fill="var(--c-play)"></path>
+        </svg>
+      </span>
+    </span>
+  </a>
+
+  <a
+    class="garagem"
+    href="https://silv4garagem.vercel.app/"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    <img
+      class="garagem__thumb"
+      src="/media/garagem.webp"
+      width="340"
+      height="595"
+      alt="Bancada da Garagem: workshop com painel de ferramentas e estação de trabalho"
+      loading="eager"
+      decoding="async"
+    />
+    <span class="garagem__meta">
+      <span class="garagem__title">Garagem</span>{' '}
+      <span class="garagem__live">
+        <span class="garagem__live-label">AO VIVO</span>
+        <span class="garagem__dot" aria-hidden="true"></span>
+      </span>
+    </span>
+    <span class="sr-only"> (abre em nova aba)</span>
+  </a>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    width: 100%;
+    height: 100svh;
+    min-height: 540px;
+    background: var(--c-bg);
+    overflow: hidden;
+  }
+
+  /* ---------- menu: y=84, x=212 .. 1684 de 1920x1080 ---------- */
+  .hero__nav {
+    position: absolute;
+    top: 7.778%;
+    left: 11.042%;
+    right: 12.292%;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: rise var(--dur) var(--ease-out) both;
+  }
+
+  .hero__navlink {
+    font-size: var(--fs-nav);
+    line-height: 1.25;
+    color: var(--c-ink);
+    position: relative;
+    padding-bottom: calc(6 * var(--u));
+    transition: color 200ms ease;
+  }
+
+  /* Área de toque: o texto do menu tem ~21px de altura, abaixo dos 24x24 da
+     WCAG 2.2. Um ::before absoluto amplia o alvo sem deslocar nada — padding
+     empurraria o texto pra fora da posição do Figma. */
+  .hero__navlink::before,
+  .hero__portfolio::before {
+    content: '';
+    position: absolute;
+    inset: -8px -10px;
+  }
+
+  .hero__navlink::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(2 * var(--u));
+    min-height: 1px;
+    background: var(--c-live);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 320ms var(--ease-out);
+  }
+
+  .hero__navlink:hover::after,
+  .hero__navlink:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  /* ---------- moldura do vídeo: 1794x836 @ (63,160), radius 38 ---------- */
+  .hero__stage {
+    position: absolute;
+    top: 14.815%;
+    left: 3.281%;
+    width: 93.4375%;
+    height: 77.4074%;
+    border-radius: var(--r-stage);
+    overflow: hidden;
+    background: #0a0a0a;
+    animation: rise var(--dur) var(--ease-out) 80ms both;
+  }
+
+  .hero__video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* ---------- CTA Portfolio: texto @ (167,837), play 53x53 @ (436,834) ---------- */
+  .hero__portfolio {
+    position: absolute;
+    left: 8.698%;
+    top: 77.5%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: calc(106 * var(--u));
+    animation: rise var(--dur) var(--ease-out) 160ms both;
+  }
+
+  .hero__portfolio-label {
+    font-size: var(--fs-title);
+    line-height: 1.25;
+    text-shadow: 0 calc(2 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, 0.55);
+    transition: transform 320ms var(--ease-out);
+  }
+
+  .play {
+    width: calc(53 * var(--u));
+    height: calc(53 * var(--u));
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 320ms var(--ease-out);
+  }
+
+  .play__rot {
+    position: relative;
+    width: calc(53 * var(--u));
+    height: calc(53 * var(--u));
+    flex: none;
+    transform: rotate(90deg);
+  }
+
+  /* leaf do Figma: top 0, left/right 6.7%, bottom 25% do box de 53 */
+  .play__glyph {
+    position: absolute;
+    top: 0;
+    left: 6.7%;
+    width: 86.6%;
+    height: 75%;
+    filter: drop-shadow(0 calc(2 * var(--u)) calc(12 * var(--u)) rgba(0, 0, 0, 0.5));
+  }
+
+  .hero__portfolio:hover .hero__portfolio-label,
+  .hero__portfolio:focus-visible .hero__portfolio-label {
+    transform: translateX(calc(6 * var(--u)));
+  }
+
+  .hero__portfolio:hover .play,
+  .hero__portfolio:focus-visible .play {
+    transform: translateX(calc(10 * var(--u))) scale(1.08);
+  }
+
+  /* ---------- card Garagem: 423x232 @ (1355,689), radius 38 ---------- */
+  .garagem {
+    position: absolute;
+    left: 70.573%;
+    top: 63.796%;
+    width: 22.031%;
+    height: 21.481%;
+    z-index: 2;
+    /* O miolo do card é medido em cqw (% da largura do próprio card), não em
+       --u. Assim as proporções do Figma — 40/423, 20/423, 15/423 — valem em
+       qualquer tamanho de card, desktop ou mobile, sem clamp brigando. */
+    container-type: inline-size;
+    /* cqw NÃO pode ser usado aqui: num elemento container, cqw resolve contra o
+       container ancestral, não contra si mesmo — caía no fallback do viewport.
+       --r-card dá o mesmo valor proporcional nos dois breakpoints. */
+    border-radius: var(--r-card);
+    background: var(--c-card);
+    backdrop-filter: blur(calc(10 * var(--u)));
+    -webkit-backdrop-filter: blur(calc(10 * var(--u)));
+    animation: rise var(--dur) var(--ease-out) 240ms both;
+    transition:
+      transform 380ms var(--ease-out),
+      background-color 380ms ease;
+  }
+
+  .garagem:hover,
+  .garagem:focus-visible {
+    transform: translateY(calc(-6 * var(--u)));
+    background: rgba(0, 0, 0, 0.62);
+  }
+
+  /* thumb: 166x204 @ (13,14) dentro do card de 423x232 */
+  .garagem__thumb {
+    position: absolute;
+    left: 3.073%;
+    top: 6.034%;
+    width: 39.243%;
+    height: 87.931%;
+    object-fit: cover;
+    border-radius: 8.983cqw; /* 38/423 */
+  }
+
+  /* coluna de texto: "Garagem" @ (211,77) relativo ao card */
+  .garagem__meta {
+    position: absolute;
+    left: 49.882%;
+    top: 33.190%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .garagem__title {
+    font-size: 9.456cqw; /* 40/423 */
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  /* "AO VIVO" + dot são alinhados à direita do título (386 = borda do título) */
+  .garagem__live {
+    display: flex;
+    align-items: center;
+    gap: 2.6cqw; /* 11/423 */
+    margin-top: 1.655cqw; /* 7/423 */
+  }
+
+  .garagem__live-label {
+    font-size: 4.728cqw; /* 20/423 */
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .garagem__dot {
+    width: 3.546cqw; /* 15/423 */
+    height: 3.546cqw;
+    flex: none;
+    border-radius: 50%;
+    background: var(--c-live);
+    animation: live 2s ease-in-out infinite;
+  }
+
+  @keyframes live {
+    0%,
+    100% {
+      opacity: 1;
+      box-shadow: 0 0 0 0 rgba(221, 10, 110, 0.55);
+    }
+    50% {
+      opacity: 0.65;
+      box-shadow: 0 0 0 calc(6 * var(--u)) rgba(221, 10, 110, 0);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(calc(18 * var(--u)));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* =======================================================================
+     Mobile — Figma node 20:60 "Mobile WebSite", prancheta 1080x1920.
+     Mesma estrutura absoluta do desktop; só mudam as coordenadas. O miolo do
+     card (thumb, título, AO VIVO, dot) é idêntico ao desktop no Figma, então
+     não precisa de override nenhum aqui — o cqw já cuida.
+     ======================================================================= */
+  @media (max-width: 900px) {
+    /* menu: y=102, x=90..990 de 1080 */
+    .hero__nav {
+      top: 5.3125%;
+      left: 8.3333%;
+      right: 8.3333%;
+      /* "História" está em 480..601, centro 540.5 = centro exato da prancheta.
+         space-between erraria isso por 6u; grid centra de verdade. */
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+
+    .hero__navlink:first-child {
+      justify-self: start;
+    }
+
+    .hero__navlink:last-child {
+      justify-self: end;
+    }
+
+    /* moldura do vídeo: 900x1537 @ (90,223) */
+    .hero__stage {
+      top: 11.6146%;
+      left: 8.3333%;
+      width: 83.3333%;
+      height: 80.0521%;
+    }
+
+    /* Portfolio: texto @ (155,1622), play 53x53 @ (424,1619) — gap 106, igual
+       ao desktop */
+    .hero__portfolio {
+      left: 14.3519%;
+      top: 84.4792%;
+    }
+
+    /* Card Garagem — DESVIO DELIBERADO da prancheta.
+       No Figma o card é 423x232 @ (540,1340), os mesmos 423px do desktop. Numa
+       tela de 375 isso vira 147px de largura, e o miolo desaba junto:
+       "AO VIVO" a 6,9px e o dot a 5,2px. Ilegível.
+
+       Aqui ele ocupa a largura da moldura de vídeo e ancora pelo rodapé, acima
+       do Portfolio. A anatomia interna é a mesma — só que ~2,1x maior, porque o
+       cqw faz thumb, título, "AO VIVO" e dot crescerem juntos na proporção
+       exata do desenho (40/423, 20/423, 15/423). */
+    .garagem {
+      left: 8.3333%;
+      right: auto;
+      /* Largura da moldura, mas com teto em svh: em celular deitado (844x390)
+         83% da largura daria um card de 703x385 que estouraria o topo da tela.
+         48svh é alto o bastante pra nunca limitar um celular em pé. */
+      width: min(83.3333%, 48svh);
+      top: auto;
+      bottom: 18.5%;
+      height: auto;
+      aspect-ratio: 423 / 232; /* proporção do card mantida */
+    }
+  }
+</style>
+
+<script>
+  // Autoplay em loop é decoração. Quem pediu menos movimento fica com o poster.
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const video = document.querySelector<HTMLVideoElement>('.hero__video');
+
+  const sync = () => {
+    if (!video) return;
+    if (reduce.matches) {
+      video.pause();
+      video.removeAttribute('autoplay');
+    } else {
+      video.play().catch(() => {
+        /* alguns navegadores bloqueiam até haver interação — o poster segura */
+      });
+    }
+  };
+
+  sync();
+  reduce.addEventListener('change', sync);
+
+  // Não gastar CPU/bateria com a aba em segundo plano.
+  document.addEventListener('visibilitychange', () => {
+    if (!video || reduce.matches) return;
+    if (document.hidden) video.pause();
+    else video.play().catch(() => {});
+  });
+</script>

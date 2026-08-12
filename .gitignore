@@ -1,0 +1,30 @@
+# build output
+dist/
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment
+.env
+.env.production
+.env.local
+
+# vercel: guarda ids do projeto e credenciais locais, não versionar
+.vercel
+
+# estado local do Claude Code (permissões desta máquina, caminhos absolutos)
+.claude/settings.local.json
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+
+# masters de vídeo (fonte pesada, não vai pro deploy)
+raw/

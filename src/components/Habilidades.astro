@@ -1,0 +1,770 @@
+---
+/**
+ * Habilidades — "cérebro virtual".
+ *
+ * Constelação radial: núcleo ao centro, anel de disciplinas, anel de
+ * ferramentas. A geometria é toda calculada aqui no build — o cliente não
+ * recebe uma linha de JS de layout, só a interação.
+ *
+ * Os setores são proporcionais à quantidade de ferramentas de cada disciplina:
+ * IA tem 10 e 3D tem 2, então setor de tamanho igual espremeria uma coisa e
+ * deixaria buraco na outra.
+ */
+
+type Ferramenta = { nome: string; rotulo: string; sigla: string; desc?: string };
+type Categoria = { id: string; nome: string; curto: string; cor: string; ferramentas: Ferramenta[] };
+
+const categorias: Categoria[] = [
+  {
+    id: 'design',
+    nome: 'Design & Criação',
+    curto: 'DESIGN',
+    cor: '#ff8a3d',
+    ferramentas: [
+      { nome: 'Adobe Photoshop', rotulo: 'PHOTOSHOP', sigla: 'Ps', desc: 'edição, composição, manipulação e criação visual' },
+      { nome: 'Adobe Illustrator', rotulo: 'ILLUSTRATOR', sigla: 'Ai', desc: 'vetorização, identidade visual e ilustração' },
+      { nome: 'Adobe InDesign', rotulo: 'INDESIGN', sigla: 'Id', desc: 'diagramação e materiais editoriais' },
+      { nome: 'Canva', rotulo: 'CANVA', sigla: 'Cv', desc: 'criação e produção rápida de peças' },
+    ],
+  },
+  {
+    id: 'motion',
+    nome: 'Vídeo & Motion',
+    curto: 'MOTION',
+    cor: '#a855f7',
+    ferramentas: [
+      { nome: 'Adobe Premiere Pro', rotulo: 'PREMIERE', sigla: 'Pr', desc: 'edição de vídeo' },
+      { nome: 'Adobe After Effects', rotulo: 'AFTER EFFECTS', sigla: 'Ae', desc: 'motion design, composição e efeitos visuais' },
+      { nome: 'CapCut', rotulo: 'CAPCUT', sigla: 'Cc', desc: 'edição e produção de conteúdo para redes sociais' },
+      { nome: 'Sony Vegas', rotulo: 'SONY VEGAS', sigla: 'V', desc: 'edição de vídeo' },
+    ],
+  },
+  {
+    id: 'tridi',
+    nome: '3D & Interatividade',
+    curto: '3D',
+    cor: '#3b82f6',
+    ferramentas: [
+      { nome: 'Blender', rotulo: 'BLENDER', sigla: 'Bl', desc: 'modelagem, 3D, iluminação, animação e composição' },
+      { nome: 'Construct 2', rotulo: 'CONSTRUCT 2', sigla: 'C2', desc: 'desenvolvimento de jogos 2D e experiências interativas' },
+    ],
+  },
+  {
+    id: 'ia',
+    nome: 'Inteligência Artificial',
+    curto: 'AI',
+    cor: '#2dd4a7',
+    ferramentas: [
+      { nome: 'ChatGPT', rotulo: 'CHATGPT', sigla: 'GPT' },
+      { nome: 'Midjourney', rotulo: 'MIDJOURNEY', sigla: 'MJ' },
+      { nome: 'Runway', rotulo: 'RUNWAY', sigla: 'Rw' },
+      { nome: 'Google Gemini', rotulo: 'GEMINI', sigla: 'Gm' },
+      { nome: 'Veo', rotulo: 'VEO', sigla: 'Veo' },
+      { nome: 'Nano Banana', rotulo: 'NANO BANANA', sigla: 'NB' },
+      { nome: 'Seedance', rotulo: 'SEEDANCE', sigla: 'Sd' },
+      { nome: 'Google Antigravity', rotulo: 'ANTIGRAVITY', sigla: 'Ag' },
+      { nome: 'Claude Code', rotulo: 'CLAUDE CODE', sigla: 'CC' },
+      { nome: 'Lovable', rotulo: 'LOVABLE', sigla: 'Lv' },
+    ],
+  },
+  {
+    id: 'nocode',
+    nome: 'Desenvolvimento / No-Code',
+    curto: 'NO-CODE',
+    cor: '#eab308',
+    ferramentas: [
+      { nome: 'HTML', rotulo: 'HTML', sigla: '<>' },
+      { nome: 'CSS', rotulo: 'CSS', sigla: '{ }' },
+      { nome: 'JavaScript', rotulo: 'JAVASCRIPT', sigla: 'JS' },
+      { nome: 'VS Code', rotulo: 'VS CODE', sigla: 'VS' },
+      { nome: 'Lovable', rotulo: 'LOVABLE', sigla: 'Lv' },
+      { nome: 'Google Antigravity', rotulo: 'ANTIGRAVITY', sigla: 'Ag' },
+    ],
+  },
+];
+
+/* ---------- geometria ---------- */
+
+const CX = 500;
+const CY = 500;
+const R_CORE = 118;
+const R_CAT = 232;
+const R_TOOL = 320;
+const HEX = 24;
+const R_ROTULO = R_TOOL + HEX + 13;
+const GAP_DEG = 8;
+
+// 0° aponta pra cima; o ângulo cresce no sentido horário
+const ponto = (r: number, deg: number) => {
+  const rad = ((deg - 90) * Math.PI) / 180;
+  return { x: +(CX + r * Math.cos(rad)).toFixed(2), y: +(CY + r * Math.sin(rad)).toFixed(2) };
+};
+
+const hexagono = (cx: number, cy: number, r: number) =>
+  Array.from({ length: 6 }, (_, i) => {
+    const a = (Math.PI / 180) * (60 * i - 90);
+    return `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
+  }).join(' ');
+
+const totalFerramentas = categorias.reduce((n, c) => n + c.ferramentas.length, 0);
+
+// Lovable e Antigravity aparecem em IA e em No-Code (é assim na copy, e faz
+// sentido — elas cruzam as duas disciplinas). São 26 nós, mas 24 ferramentas
+// distintas; o subtítulo usa o número distinto pra não inflar a conta.
+const ferramentasDistintas = new Set(categorias.flatMap((c) => c.ferramentas.map((f) => f.nome))).size;
+const grausUteis = 360 - GAP_DEG * categorias.length;
+
+let cursor = GAP_DEG / 2;
+
+const nos = categorias.map((c) => {
+  const span = (c.ferramentas.length / totalFerramentas) * grausUteis;
+  const inicio = cursor;
+  const meio = inicio + span / 2;
+
+  const ferramentas = c.ferramentas.map((f, j) => {
+    const ang = inicio + ((j + 0.5) / c.ferramentas.length) * span;
+    const p = ponto(R_TOOL, ang);
+    const rot = ponto(R_ROTULO, ang);
+
+    /* Rótulo no eixo RADIAL, não na horizontal.
+       Cada ferramenta tem ~63 unidades de arco disponíveis, e "AFTER EFFECTS"
+       ocupa ~130 na horizontal — não cabe, e nenhum ajuste de fonte resolve.
+       Deitado no raio, o comprimento cresce pra fora e a colisão tangencial
+       deixa de existir: o que precisa caber ali passa a ser só a ALTURA da
+       linha. Na metade esquerda o texto é girado 180° e ancorado no fim, senão
+       sairia de cabeça pra baixo. */
+    const espelhar = ang > 180;
+
+    return {
+      ...f,
+      ang,
+      ...p,
+      hex: hexagono(p.x, p.y, HEX),
+      rotulo_x: rot.x,
+      rotulo_y: rot.y,
+      rotulo_giro: espelhar ? ang + 90 : ang - 90,
+      rotulo_ancora: espelhar ? 'end' : 'start',
+    };
+  });
+
+  cursor += span + GAP_DEG;
+
+  const centro = ponto(R_CAT, meio);
+
+  return {
+    ...c,
+    ferramentas,
+    ang: meio,
+    ...centro,
+    // posição em % pro botão HTML que fica por cima do SVG
+    pct_x: +((centro.x / 1000) * 100).toFixed(3),
+    pct_y: +((centro.y / 1000) * 100).toFixed(3),
+    origem: ponto(R_CORE, meio),
+    // arco tênue ligando as ferramentas da mesma disciplina
+    arco:
+      ferramentas.length > 1
+        ? `M ${ferramentas[0].x} ${ferramentas[0].y} A ${R_TOOL} ${R_TOOL} 0 0 1 ${ferramentas[ferramentas.length - 1].x} ${ferramentas[ferramentas.length - 1].y}`
+        : null,
+  };
+});
+
+const padrao = nos[0].id;
+---
+
+<section class="hab" id="habilidades" aria-labelledby="hab-titulo" data-ativo={padrao}>
+  <header class="hab__cabeca">
+    <h2 class="hab__titulo" id="hab-titulo">Habilidades</h2>
+    <p class="hab__sub">
+      {ferramentasDistintas} ferramentas em {categorias.length} disciplinas. Escolha um núcleo pra ver o que roda dentro.
+    </p>
+  </header>
+
+  <div class="hab__grade">
+    <div class="mapa">
+      <!-- O SVG é puramente visual. Quem responde por foco, teclado e leitor de
+           tela são os <button> reais logo abaixo, posicionados por cima dele. -->
+      <svg class="mapa__svg" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="nucleo-brilho">
+            <stop offset="0%" stop-color="#dd0a6e" stop-opacity="0.55"></stop>
+            <stop offset="55%" stop-color="#7c1d5a" stop-opacity="0.18"></stop>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0"></stop>
+          </radialGradient>
+        </defs>
+
+        <!-- anéis de fundo -->
+        <g class="aneis" aria-hidden="true">
+          <circle cx={CX} cy={CY} r={R_CORE + 34}></circle>
+          <circle cx={CX} cy={CY} r={R_CAT}></circle>
+          <circle cx={CX} cy={CY} r={(R_CAT + R_TOOL) / 2}></circle>
+          <circle cx={CX} cy={CY} r={R_TOOL}></circle>
+          <circle cx={CX} cy={CY} r={R_TOOL + 58} class="aneis__externo"></circle>
+        </g>
+
+        <!-- conexões: núcleo -> disciplina -> ferramentas -->
+        {
+          nos.map((c) => (
+            <g class="teia" data-cat={c.id} aria-hidden="true" style={`--cor:${c.cor}`}>
+              <line class="teia__radial" x1={c.origem.x} y1={c.origem.y} x2={c.x} y2={c.y} />
+              {c.ferramentas.map((f) => (
+                <line class="teia__ramo" x1={c.x} y1={c.y} x2={f.x} y2={f.y} />
+              ))}
+              {c.arco && <path class="teia__arco" d={c.arco} fill="none" />}
+            </g>
+          ))
+        }
+
+        <!-- ferramentas -->
+        {
+          nos.map((c) => (
+            <g class="ferramentas" data-cat={c.id} style={`--cor:${c.cor}`} aria-hidden="true">
+              {c.ferramentas.map((f) => (
+                <g class="tool">
+                  <g transform={`translate(${f.x} ${f.y})`}>
+                    <g class="tool__corpo">
+                      <polygon class="tool__hex" points={hexagono(0, 0, HEX)} />
+                      <text class="tool__sigla" x="0" y="0" dominant-baseline="central" text-anchor="middle">
+                        {f.sigla}
+                      </text>
+                    </g>
+                  </g>
+                  <text
+                    class="tool__rotulo"
+                    x={f.rotulo_x}
+                    y={f.rotulo_y}
+                    transform={`rotate(${f.rotulo_giro.toFixed(2)} ${f.rotulo_x} ${f.rotulo_y})`}
+                    text-anchor={f.rotulo_ancora}
+                    dominant-baseline="central"
+                  >
+                    {f.rotulo}
+                  </text>
+                </g>
+              ))}
+            </g>
+          ))
+        }
+
+        <!-- núcleo -->
+        <g class="nucleo" aria-hidden="true">
+          <circle cx={CX} cy={CY} r={R_CORE + 60} fill="url(#nucleo-brilho)"></circle>
+          <circle class="nucleo__borda" cx={CX} cy={CY} r={R_CORE}></circle>
+          <text class="nucleo__nome" x={CX} y={CY - 18} text-anchor="middle">LUCAS</text>
+          <text class="nucleo__nome" x={CX} y={CY + 28} text-anchor="middle">SILV4</text>
+          <text class="nucleo__tag" x={CX} y={CY + 66} text-anchor="middle">CREATIVE CORE</text>
+        </g>
+      </svg>
+
+      <ul class="nucleos" role="tablist" aria-label="Disciplinas">
+        {
+          nos.map((c, i) => (
+            <li class="nucleos__item">
+              <button
+                type="button"
+                class="no"
+                role="tab"
+                id={`aba-${c.id}`}
+                data-cat={c.id}
+                aria-controls={`painel-${c.id}`}
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? '0' : '-1'}
+                style={`--cor:${c.cor}; --x:${c.pct_x}%; --y:${c.pct_y}%`}
+              >
+                <span class="no__curto">{c.curto}</span>{' '}
+                <span class="no__conta">{c.ferramentas.length}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="leitura">
+      {
+        nos.map((c, i) => (
+          <div
+            class="painel"
+            id={`painel-${c.id}`}
+            role="tabpanel"
+            aria-labelledby={`aba-${c.id}`}
+            data-cat={c.id}
+            style={`--cor:${c.cor}`}
+            tabindex="0"
+          >
+            <h3 class="painel__titulo">
+              <span class="painel__ponto" aria-hidden="true" />
+              {c.nome}
+            </h3>
+            <ul class="painel__lista">
+              {c.ferramentas.map((f) => (
+                <li class="item">
+                  <span class="item__sigla" aria-hidden="true">
+                    {f.sigla}
+                  </span>{' '}
+                  <span class="item__texto">
+                    <span class="item__nome">{f.nome}</span>{' '}
+                    {f.desc && <span class="item__desc">{f.desc}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .hab {
+    position: relative;
+    background: var(--c-bg);
+    padding: calc(150 * var(--u)) calc(160 * var(--u)) calc(170 * var(--u));
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .hab__cabeca {
+    max-width: calc(1600 * var(--u));
+    margin: 0 auto calc(80 * var(--u));
+  }
+
+  .hab__titulo {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(30px, calc(66 * var(--u)), 76px);
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .hab__sub {
+    margin: calc(20 * var(--u)) 0 0;
+    max-width: 52ch;
+    font-family: var(--font-mono);
+    font-size: clamp(12px, calc(20 * var(--u)), 22px);
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  /* A constelação fica em largura total, não em coluna lateral: 26 nós com
+     rótulo precisam de pixel. Em coluna de 6fr ela renderizava a 609px, e a
+     essa escala o rótulo caía pra 9px. */
+  .hab__grade {
+    max-width: calc(1600 * var(--u));
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: calc(90 * var(--u));
+  }
+
+  .mapa {
+    position: relative;
+    width: 100%;
+    max-width: 940px;
+    margin: 0 auto;
+    /* os nós dimensionam por cqw, então acompanham o mapa e não o viewport */
+    container-type: inline-size;
+  }
+
+  /* ---------------- constelação ---------------- */
+
+  .mapa__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .aneis circle {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.07);
+    stroke-width: 1;
+  }
+
+  .aneis__externo {
+    stroke-dasharray: 3 9;
+    stroke: rgba(255, 255, 255, 0.05);
+  }
+
+  /* conexões */
+  .teia line,
+  .teia path {
+    stroke: var(--cor);
+    stroke-width: 1.4;
+    stroke-dasharray: 2 9;
+    opacity: 0.42;
+    animation: fluxo 2.6s linear infinite;
+  }
+
+  .teia__arco {
+    stroke-width: 1;
+    opacity: 0.2;
+  }
+
+  @keyframes fluxo {
+    to {
+      stroke-dashoffset: -11;
+    }
+  }
+
+  /* ferramentas */
+  .tool__hex {
+    fill: rgba(255, 255, 255, 0.03);
+    stroke: var(--cor);
+    stroke-width: 1.6;
+  }
+
+  .tool__sigla {
+    fill: var(--cor);
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .tool__rotulo {
+    fill: rgba(255, 255, 255, 0.62);
+    font-family: var(--font-mono);
+    font-size: 15.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .tool__corpo {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 260ms var(--ease-out);
+  }
+
+  .tool:hover .tool__corpo {
+    transform: scale(1.18);
+  }
+
+  .tool:hover .tool__rotulo {
+    fill: #fff;
+  }
+
+  /* disciplinas — botões HTML por cima do SVG */
+  .nucleos {
+    position: absolute;
+    inset: 0;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .no {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    transform: translate(-50%, -50%);
+    width: 9.2cqw;
+    height: 9.2cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4cqw;
+    border: 2px solid var(--cor);
+    border-radius: 50%;
+    background: #05050a;
+    color: #fff;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    padding: 0;
+    transition:
+      opacity 380ms var(--ease-out),
+      box-shadow 380ms var(--ease-out),
+      transform 260ms var(--ease-out);
+  }
+
+  .no::after {
+    /* halo */
+    content: '';
+    position: absolute;
+    inset: -14%;
+    border: 1px solid var(--cor);
+    border-radius: 50%;
+    opacity: 0.25;
+  }
+
+  .no__curto {
+    font-size: 1.42cqw;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+
+  .no__conta {
+    font-size: 1.3cqw;
+    color: var(--cor);
+    line-height: 1;
+  }
+
+  .no:hover {
+    transform: translate(-50%, -50%) scale(1.07);
+  }
+
+  .no[aria-selected='true'] {
+    box-shadow: 0 0 18px -2px var(--cor);
+  }
+
+  .no[aria-selected='true']::after {
+    opacity: 0.75;
+  }
+
+  .hab[data-js][data-ativo] .no[aria-selected='false'] {
+    opacity: 0.45;
+  }
+
+  /* núcleo */
+  .nucleo__borda {
+    fill: rgba(4, 4, 10, 0.72);
+    stroke: rgba(221, 10, 110, 0.55);
+    stroke-width: 1.5;
+    animation: respiro 4.5s ease-in-out infinite;
+  }
+
+  @keyframes respiro {
+    0%,
+    100% {
+      stroke-opacity: 0.4;
+    }
+    50% {
+      stroke-opacity: 1;
+    }
+  }
+
+  .nucleo__nome {
+    fill: #fff;
+    font-family: var(--font-display);
+    font-size: 45px;
+    letter-spacing: 0.02em;
+  }
+
+  .nucleo__tag {
+    fill: var(--c-live);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    letter-spacing: 0.2em;
+  }
+
+  /* estado ativo: o resto apaga */
+  .hab[data-js] .teia,
+  .hab[data-js] .ferramentas {
+    transition: opacity 380ms var(--ease-out);
+  }
+
+  .hab[data-js][data-ativo] .teia:not(.teia--on),
+  .hab[data-js][data-ativo] .ferramentas:not(.ferramentas--on) {
+    opacity: 0.16;
+  }
+
+  /* ---------------- painel de leitura ---------------- */
+
+  .leitura {
+    min-width: 0;
+  }
+
+  .painel__titulo {
+    margin: 0 0 calc(34 * var(--u));
+    display: flex;
+    align-items: center;
+    gap: calc(16 * var(--u));
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: clamp(14px, calc(26 * var(--u)), 29px);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .painel__ponto {
+    width: clamp(8px, calc(14 * var(--u)), 15px);
+    height: clamp(8px, calc(14 * var(--u)), 15px);
+    flex: none;
+    border-radius: 50%;
+    background: var(--cor);
+    box-shadow: 0 0 calc(16 * var(--u)) var(--cor);
+  }
+
+  .painel__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: calc(26 * var(--u)) calc(56 * var(--u));
+  }
+
+  .item {
+    display: flex;
+    align-items: baseline;
+    gap: calc(20 * var(--u));
+  }
+
+  .item__sigla {
+    flex: none;
+    min-width: 5ch;
+    padding: calc(6 * var(--u)) calc(10 * var(--u));
+    border: 1px solid var(--cor);
+    color: var(--cor);
+    font-family: var(--font-mono);
+    font-size: clamp(11px, calc(18 * var(--u)), 20px);
+    text-align: center;
+  }
+
+  .item__texto {
+    display: flex;
+    flex-direction: column;
+    gap: calc(6 * var(--u));
+    min-width: 0;
+  }
+
+  .item__nome {
+    font-family: var(--font-mono);
+    font-size: clamp(12px, calc(20 * var(--u)), 22px);
+    letter-spacing: 0.06em;
+  }
+
+  .item__desc {
+    font-family: var(--font-mono);
+    font-size: clamp(11px, calc(17 * var(--u)), 19px);
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  /* Sem JS os cinco painéis ficam visíveis, empilhados — o conteúdo continua
+     todo acessível. O JS é que transforma isso em abas. */
+  .hab[data-js] .painel + .painel {
+    margin-top: 0;
+  }
+
+  .painel + .painel {
+    margin-top: calc(70 * var(--u));
+  }
+
+  /* ---------------- mobile ---------------- */
+
+  @media (max-width: 900px) {
+    .hab {
+      padding: calc(140 * var(--u)) calc(90 * var(--u)) calc(160 * var(--u));
+    }
+
+    .hab__grade {
+      grid-template-columns: minmax(0, 1fr);
+      gap: calc(110 * var(--u));
+    }
+
+    /* A constelação não sobrevive a 312px de largura: com o viewBox de 1000
+       unidades a tipografia das disciplinas caía pra 5,3px. Em vez de espremer,
+       o mapa vira um emblema — a moldura recorta e amplia só o núcleo — e as
+       disciplinas viram chips de verdade, que é o que funciona num polegar. */
+    .mapa {
+      max-width: 240px;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border-radius: 50%;
+    }
+
+    .mapa__svg {
+      /* o reset global tem svg{max-width:100%}, que travaria a ampliação */
+      max-width: none;
+      width: 281%;
+      margin: -90.5% 0 0 -90.5%;
+      overflow: hidden;
+    }
+
+    .ferramentas,
+    .teia {
+      display: none;
+    }
+
+    .nucleos {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: calc(20 * var(--u));
+      margin-top: calc(70 * var(--u));
+    }
+
+    .no {
+      position: static;
+      transform: none;
+      width: auto;
+      height: auto;
+      flex-direction: row;
+      gap: calc(14 * var(--u));
+      border-radius: 999px;
+      padding: calc(20 * var(--u)) calc(34 * var(--u));
+      /* alvo de toque confortável, acima dos 24px da WCAG */
+      min-height: 44px;
+    }
+
+    .no:hover {
+      transform: none;
+    }
+
+    .no::after {
+      display: none;
+    }
+
+    .no__curto {
+      font-size: clamp(12px, calc(22 * var(--u)), 24px);
+    }
+
+    .no__conta {
+      font-size: clamp(11px, calc(19 * var(--u)), 21px);
+    }
+  }
+</style>
+
+<script>
+  const secao = document.querySelector<HTMLElement>('.hab');
+
+  if (secao) {
+    const abas = [...secao.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const paineis = [...secao.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    const teias = [...secao.querySelectorAll<SVGGElement>('.teia')];
+    const grupos = [...secao.querySelectorAll<SVGGElement>('.ferramentas')];
+
+    // marca que o JS assumiu — até aqui os cinco painéis estavam visíveis
+    secao.dataset.js = '';
+
+    const selecionar = (id: string, mover = false) => {
+      secao.dataset.ativo = id;
+
+      for (const aba of abas) {
+        const ativo = aba.dataset.cat === id;
+        aba.setAttribute('aria-selected', String(ativo));
+        aba.setAttribute('tabindex', ativo ? '0' : '-1');
+        if (ativo && mover) aba.focus();
+      }
+
+      for (const p of paineis) p.hidden = p.dataset.cat !== id;
+      for (const t of teias) t.classList.toggle('teia--on', t.dataset.cat === id);
+      for (const g of grupos) g.classList.toggle('ferramentas--on', g.dataset.cat === id);
+    };
+
+    abas.forEach((aba, i) => {
+      aba.addEventListener('click', () => selecionar(aba.dataset.cat!));
+
+      aba.addEventListener('keydown', (ev) => {
+        const teclas: Record<string, number> = {
+          ArrowRight: i + 1,
+          ArrowDown: i + 1,
+          ArrowLeft: i - 1,
+          ArrowUp: i - 1,
+          Home: 0,
+          End: abas.length - 1,
+        };
+
+        // Enter e Espaço não entram aqui: <button> já dispara click sozinho, e
+        // interceptar com preventDefault só atrapalharia o comportamento nativo.
+        const alvo = teclas[ev.key];
+        if (alvo === undefined) return;
+        ev.preventDefault();
+        const proximo = (alvo + abas.length) % abas.length;
+        selecionar(abas[proximo].dataset.cat!, true);
+      });
+    });
+
+    selecionar(secao.dataset.ativo || abas[0].dataset.cat!);
+  }
+</script>

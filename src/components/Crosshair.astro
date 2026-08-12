@@ -1,0 +1,245 @@
+---
+/**
+ * Crosshair — mira que segue o ponteiro, com glitch de turbulência ao passar
+ * sobre links.
+ *
+ * Porte em JS puro do componente React/GSAP original. O GSAP só era usado pra
+ * três coisas (tween de opacidade, set de x/y e tween de um número com ease),
+ * todas triviais em rAF — não valia 70 KB de dependência.
+ *
+ * Props:
+ *   color     — cor das linhas (default: branco)
+ *   container — seletor CSS. Se passado, a mira fica presa a esse elemento e
+ *               some fora dele. Sem isso, cobre a viewport inteira.
+ */
+
+interface Props {
+  color?: string;
+  container?: string;
+}
+
+const { color = '#ffffff', container } = Astro.props;
+
+// ids únicos: dois Crosshair na mesma página não podem brigar pelo mesmo filtro
+const uid = Math.random().toString(36).slice(2, 8);
+const filterX = `crosshair-noise-x-${uid}`;
+const filterY = `crosshair-noise-y-${uid}`;
+---
+
+<div
+  class="crosshair"
+  data-crosshair
+  data-container={container}
+  data-filter-x={filterX}
+  data-filter-y={filterY}
+  style={`--crosshair-color:${color}`}
+  aria-hidden="true"
+>
+  <svg class="crosshair__defs" width="0" height="0" focusable="false">
+    <defs>
+      <filter id={filterX}>
+        <feTurbulence type="fractalNoise" baseFrequency="0.000001" numOctaves="1" data-turb></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" scale="40"></feDisplacementMap>
+      </filter>
+      <filter id={filterY}>
+        <feTurbulence type="fractalNoise" baseFrequency="0.000001" numOctaves="1" data-turb></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" scale="40"></feDisplacementMap>
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="crosshair__line crosshair__line--h" data-line-h></div>
+  <div class="crosshair__line crosshair__line--v" data-line-v></div>
+</div>
+
+<style>
+  .crosshair {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10000;
+  }
+
+  /* com container, a mira vira filha posicionada dele */
+  .crosshair[data-scoped] {
+    position: absolute;
+  }
+
+  .crosshair__defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .crosshair__line {
+    position: absolute;
+    left: 0;
+    top: 0;
+    background: var(--crosshair-color);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 900ms cubic-bezier(0.215, 0.61, 0.355, 1);
+    will-change: transform;
+  }
+
+  .crosshair__line--h {
+    width: 100%;
+    height: 1px;
+  }
+
+  .crosshair__line--v {
+    width: 1px;
+    height: 100%;
+  }
+
+  .crosshair[data-visible] .crosshair__line {
+    opacity: 1;
+  }
+
+  /* Sem ponteiro fino (touch), a mira não faz sentido nenhum. */
+  @media (hover: none), (pointer: coarse) {
+    .crosshair {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const lerp = (a: number, b: number, n: number) => (1 - n) * a + n * b;
+
+  function initCrosshair(root: HTMLElement) {
+    const lineH = root.querySelector<HTMLElement>('[data-line-h]');
+    const lineV = root.querySelector<HTMLElement>('[data-line-v]');
+    if (!lineH || !lineV) return;
+
+    const selector = root.dataset.container;
+    const container = selector ? document.querySelector<HTMLElement>(selector) : null;
+
+    // com container, a mira precisa ser filha dele pra herdar o sistema de coordenadas
+    if (container) {
+      const pos = getComputedStyle(container).position;
+      if (pos === 'static') container.style.position = 'relative';
+      container.appendChild(root);
+      root.dataset.scoped = '';
+    }
+
+    const host: HTMLElement | Document = container ?? document;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const mouse = { x: 0, y: 0 };
+    const rendered = { x: 0, y: 0 };
+    let primed = false;
+    let frame = 0;
+
+    const amount = () => (reduce.matches ? 1 : 0.15);
+
+    const render = () => {
+      frame = 0;
+      rendered.x = lerp(rendered.x, mouse.x, amount());
+      rendered.y = lerp(rendered.y, mouse.y, amount());
+
+      lineV.style.transform = `translate3d(${rendered.x}px, 0, 0)`;
+      lineH.style.transform = `translate3d(0, ${rendered.y}px, 0)`;
+
+      // O original deixava um rAF girando pra sempre. Só continuamos enquanto
+      // ainda há distância a percorrer — parado, custa zero.
+      const dx = Math.abs(mouse.x - rendered.x);
+      const dy = Math.abs(mouse.y - rendered.y);
+      if (dx > 0.05 || dy > 0.05) frame = requestAnimationFrame(render);
+    };
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(render);
+    };
+
+    const onMove = (ev: MouseEvent) => {
+      if (container) {
+        const b = container.getBoundingClientRect();
+        mouse.x = ev.clientX - b.left;
+        mouse.y = ev.clientY - b.top;
+        const inside =
+          ev.clientX >= b.left && ev.clientX <= b.right && ev.clientY >= b.top && ev.clientY <= b.bottom;
+        root.toggleAttribute('data-visible', inside);
+      } else {
+        mouse.x = ev.clientX;
+        mouse.y = ev.clientY;
+        root.toggleAttribute('data-visible', true);
+      }
+
+      // primeiro movimento: aparece já na posição certa, sem varrer a tela
+      if (!primed) {
+        primed = true;
+        rendered.x = mouse.x;
+        rendered.y = mouse.y;
+      }
+
+      schedule();
+    };
+
+    host.addEventListener('mousemove', onMove as EventListener);
+
+    // ponteiro saiu da janela -> some (o original deixava as linhas presas)
+    document.addEventListener('mouseleave', () => root.removeAttribute('data-visible'));
+    document.addEventListener('mouseenter', () => root.toggleAttribute('data-visible', primed));
+
+    /* ---------- glitch de turbulência sobre links ---------- */
+
+    const turbulences = Array.from(root.querySelectorAll<SVGElement>('[data-turb]'));
+    const filterX = `url(#${root.dataset.filterX})`;
+    const filterY = `url(#${root.dataset.filterY})`;
+    let glitch = 0;
+
+    const setTurbulence = (v: number) => {
+      for (const t of turbulences) t.setAttribute('baseFrequency', String(v));
+    };
+
+    const stopGlitch = () => {
+      if (glitch) cancelAnimationFrame(glitch);
+      glitch = 0;
+      setTurbulence(0);
+      lineH.style.filter = lineV.style.filter = 'none';
+    };
+
+    const enter = () => {
+      if (reduce.matches) return;
+      if (glitch) cancelAnimationFrame(glitch);
+
+      lineH.style.filter = filterX;
+      lineV.style.filter = filterY;
+
+      const duration = 500;
+      const start = performance.now();
+
+      const step = (now: number) => {
+        const t = Math.min((now - start) / duration, 1);
+        // gsap power1.out de 1 -> 0 é exatamente (1 - t)^2
+        setTurbulence((1 - t) ** 2);
+        if (t < 1) glitch = requestAnimationFrame(step);
+        else stopGlitch();
+      };
+
+      glitch = requestAnimationFrame(step);
+    };
+
+    // Delegação: o original capturava os <a> uma vez no mount, então link
+    // adicionado depois ficava de fora.
+    const scope: HTMLElement | Document = container ?? document;
+
+    scope.addEventListener('mouseover', (ev) => {
+      const link = (ev.target as HTMLElement)?.closest?.('a');
+      if (link && !link.contains((ev as MouseEvent).relatedTarget as Node)) enter();
+    });
+
+    scope.addEventListener('mouseout', (ev) => {
+      const link = (ev.target as HTMLElement)?.closest?.('a');
+      if (link && !link.contains((ev as MouseEvent).relatedTarget as Node)) stopGlitch();
+    });
+  }
+
+  // Astro só injeta este script uma vez por página, mesmo com N instâncias.
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  if (fine.matches) {
+    document.querySelectorAll<HTMLElement>('[data-crosshair]').forEach(initCrosshair);
+  }
+</script>

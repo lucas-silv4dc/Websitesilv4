@@ -1,0 +1,573 @@
+---
+/**
+ * História — narrativa em linha do tempo.
+ *
+ * Primeira prosa longa do site (~1.200 palavras), então aqui entra
+ * --font-text: Gugi é display e a mono cansa em texto corrido.
+ *
+ * A copy é escrita em linhas curtas — cada frase é seu próprio parágrafo. Isso
+ * é cadência do autor, não acidente de formatação: mantive linha por linha em
+ * vez de juntar em blocos, e o espaçamento entre elas é menor que o espaçamento
+ * entre capítulos pra separar "batida" de "parágrafo".
+ *
+ * id="historia" casa com o link História que já existe no menu da hero.
+ */
+
+type Bloco =
+  | { t: 'p'; txt: string }
+  | { t: 'destaque'; txt: string }
+  | { t: 'brado'; txt: string }
+  | { t: 'citacao'; txt: string }
+  | { t: 'obras'; itens: string[] }
+  | { t: 'passos'; itens: string[] };
+
+type Capitulo = { n: string; marco?: string; titulo?: string; subtitulo?: string; corpo: Bloco[] };
+
+const abertura = ['Eu não comecei com design.', 'Eu comecei criando histórias.'];
+
+const capitulos: Capitulo[] = [
+  {
+    n: '01',
+    marco: '11 anos',
+    corpo: [
+      { t: 'p', txt: 'Tudo começou quando eu tinha **11 anos**.' },
+      { t: 'p', txt: 'Eu assistia a filmes e séries e, pouco depois, já estava criando minhas próprias histórias a partir deles.' },
+      { t: 'obras', itens: ['Planeta do Tesouro', 'O Rei Leão', 'Homem-Aranha 2', 'As Crônicas de Nárnia'] },
+      { t: 'p', txt: 'Eu imaginava novos personagens, novos mundos e novas possibilidades.' },
+      { t: 'p', txt: 'E então comecei a criar pôsteres dessas histórias no Photoshop.' },
+      { t: 'p', txt: 'Naquela época, eu não sabia que aquilo seria o começo da minha carreira.' },
+      { t: 'destaque', txt: 'Eu só queria dar forma àquilo que existia na minha cabeça.' },
+      { t: 'p', txt: 'Foi assim que comecei a aprender Photoshop e, pouco depois, Construct 2.' },
+      { t: 'p', txt: 'Eu não queria apenas editar imagens.' },
+      { t: 'p', txt: 'Queria **construir mundos com elas.**' },
+      { t: 'p', txt: 'Comecei a criar meus próprios jogos 2D, experimentando personagens, cenários, histórias e mecânicas.' },
+      { t: 'p', txt: 'Foi quando percebi uma coisa:' },
+      { t: 'destaque', txt: 'a tecnologia poderia ser uma extensão da minha criatividade.' },
+    ],
+  },
+  {
+    n: '02',
+    titulo: 'O primeiro passo',
+    corpo: [
+      { t: 'p', txt: 'Meu interesse me levou ao meu primeiro curso de **Computação Gráfica na Seven**, em parceria com a Full Sail.' },
+      { t: 'p', txt: 'Depois, continuei minha formação na **Gracom**, também estudando Computação Gráfica.' },
+      { t: 'p', txt: 'Foi nesse período que comecei a transformar curiosidade em conhecimento.' },
+      { t: 'p', txt: 'Aprendi ferramentas.' },
+      { t: 'p', txt: 'Aprendi técnicas.' },
+      { t: 'p', txt: 'Mas, principalmente, aprendi a olhar para a tecnologia não apenas como ferramenta, mas como **meio de expressão.**' },
+      { t: 'p', txt: 'Depois dos estudos, recebi uma bolsa para cursar **Design Gráfico na UDF**.' },
+      { t: 'p', txt: 'E minha relação com o design começou a ganhar uma nova dimensão.' },
+    ],
+  },
+  {
+    n: '03',
+    marco: '2019',
+    titulo: 'A experiência que não estava no plano',
+    corpo: [
+      { t: 'p', txt: 'Em 2019, comecei a trabalhar na **Agringa de The House**, um pub.' },
+      { t: 'p', txt: 'Não era exatamente a área que eu havia escolhido.' },
+      { t: 'p', txt: 'Mas foi uma das experiências que mais me transformou.' },
+      { t: 'p', txt: 'Ali aprendi algo que nenhum software poderia me ensinar:' },
+      { t: 'destaque', txt: 'pessoas.' },
+      { t: 'p', txt: 'Aprendi a lidar com clientes, demandas, pressão, responsabilidades e problemas reais.' },
+      { t: 'p', txt: 'Também tive a oportunidade de trabalhar ao lado do meu chefe e aprender sobre gestão.' },
+      { t: 'p', txt: 'E, apesar de não estar diretamente relacionado ao design, aquele lugar se tornou muito mais do que um trabalho.' },
+      { t: 'destaque', txt: 'Construí uma família.' },
+      { t: 'p', txt: 'Foi um dos lugares onde mais gostei de trabalhar e onde mais aprendi.' },
+      { t: 'p', txt: 'Hoje percebo que algumas experiências não aparecem no currículo como "formação", mas acabam formando quem você é.' },
+      { t: 'p', txt: 'Essa foi uma delas.' },
+    ],
+  },
+  {
+    n: '04',
+    marco: 'Depois da pandemia',
+    titulo: 'Eu mudei de direção',
+    corpo: [
+      { t: 'p', txt: 'Depois da pandemia, comecei um curso com a **Steam Master** e passei a trabalhar com streamers na Twitch.' },
+      { t: 'p', txt: 'Ao mesmo tempo, comecei a aprofundar meus conhecimentos no audiovisual.' },
+      { t: 'p', txt: 'Estudei direção.' },
+      { t: 'p', txt: 'Estudei roteiro.' },
+      { t: 'p', txt: 'Busquei entender não apenas como criar uma imagem, mas como **contar uma história através dela.**' },
+      { t: 'p', txt: 'Porque, no fundo, aquela criança de 11 anos ainda estava ali.' },
+      { t: 'p', txt: 'A mesma criança que assistia a um filme e pensava:' },
+      { t: 'citacao', txt: 'E se eu pudesse criar algo assim?' },
+    ],
+  },
+  {
+    n: '05',
+    titulo: 'Entre design, audiovisual e freelance',
+    corpo: [
+      { t: 'p', txt: 'Tive experiências profissionais como designer gráfico na **Unipaper** e na **MGA**.' },
+      { t: 'p', txt: 'Foram importantes, mas logo percebi que precisava construir algo diferente.' },
+      { t: 'p', txt: 'Comecei a me dedicar aos trabalhos como freelancer.' },
+      { t: 'p', txt: 'E, paralelamente, comecei a estudar uma tecnologia que mudaria completamente minha maneira de criar:' },
+      { t: 'brado', txt: 'Inteligência Artificial.' },
+      { t: 'p', txt: 'No começo, era apenas curiosidade.' },
+      { t: 'p', txt: 'Depois virou ferramenta.' },
+      { t: 'p', txt: 'Depois virou estudo.' },
+      { t: 'p', txt: 'E, finalmente, virou parte da minha forma de pensar.' },
+    ],
+  },
+  {
+    n: '06',
+    titulo: 'IA não substituiu minha criatividade.',
+    subtitulo: 'Ela amplificou.',
+    corpo: [
+      { t: 'p', txt: 'Passei a estudar IA profundamente.' },
+      { t: 'p', txt: 'Testar ferramentas.' },
+      { t: 'p', txt: 'Criar projetos.' },
+      { t: 'p', txt: 'Experimentar novas formas de produção.' },
+      { t: 'p', txt: 'Misturar design, audiovisual, storytelling, tecnologia e inteligência artificial.' },
+      { t: 'p', txt: 'Hoje, a IA está presente praticamente em **todos os meus projetos**.' },
+      { t: 'p', txt: 'Não porque quero simplesmente fazer mais rápido.' },
+      { t: 'p', txt: 'Mas porque quero descobrir **até onde minha criatividade pode chegar quando as limitações começam a desaparecer.**' },
+    ],
+  },
+];
+
+const fecho: Capitulo = {
+  n: '07',
+  marco: 'Agora',
+  titulo: 'E eu ainda estou aprendendo.',
+  corpo: [
+    { t: 'p', txt: 'Minha história não é sobre alguém que encontrou uma profissão e parou.' },
+    { t: 'p', txt: 'É sobre alguém que começou criando pôsteres aos 11 anos e continua procurando novas maneiras de transformar ideias em realidade.' },
+    {
+      t: 'passos',
+      itens: [
+        'De Photoshop a jogos 2D.',
+        'De Computação Gráfica a Design.',
+        'De atendimento e gestão a audiovisual.',
+        'De freelance a projetos próprios.',
+        'E agora, da criatividade tradicional à Inteligência Artificial.',
+      ],
+    },
+    { t: 'destaque', txt: 'Eu nunca deixei de aprender.' },
+    { t: 'p', txt: 'Porque, para mim, tecnologia nunca foi o objetivo.' },
+    { t: 'destaque', txt: 'O objetivo sempre foi criar.' },
+    { t: 'p', txt: 'Hoje eu não me vejo apenas como designer, editor, diretor ou especialista em IA.' },
+    { t: 'p', txt: 'Eu me vejo como um **criador.**' },
+    { t: 'p', txt: 'Alguém que conecta diferentes áreas para transformar uma ideia em experiência.' },
+    { t: 'p', txt: 'E talvez essa seja a parte mais interessante da minha história:' },
+    { t: 'p', txt: 'a história que começou aos 11 anos ainda não terminou.' },
+    { t: 'p', txt: 'Na verdade...' },
+    { t: 'brado', txt: 'ela está apenas começando.' },
+  ],
+};
+
+const todos = [...capitulos, fecho];
+
+/* A copy vem com ênfase em markdown. Escapa primeiro, depois converte — o
+   conteúdo é nosso, mas escapar mantém a regra honesta se alguém colar algo
+   com < ou & no meio. */
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const inline = (s: string) =>
+  esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>');
+---
+
+<section class="hist" id="historia" aria-labelledby="hist-titulo">
+  <header class="hist__cabeca">
+    <p class="hist__eyebrow">
+      <span class="hist__ponto" aria-hidden="true"></span> Minha história
+    </p>
+    <h2 class="hist__titulo" id="hist-titulo">
+      {abertura.map((linha) => <span class="hist__linha">{linha}</span>)}
+    </h2>
+  </header>
+
+  <ol class="linha">
+    {
+      todos.map((c) => (
+        <li class="cap" data-cap={c.n}>
+          <div class="cap__rail" aria-hidden="true">
+            <span class="cap__no">{c.n}</span>
+          </div>
+
+          <div class="cap__corpo">
+            {c.marco && <p class="cap__marco">{c.marco}</p>}
+            {c.titulo && (
+              <h3 class="cap__titulo">
+                {c.titulo}
+                {c.subtitulo && (
+                  <>
+                    {' '}
+                    <span class="cap__subtitulo">{c.subtitulo}</span>
+                  </>
+                )}
+              </h3>
+            )}
+
+            {c.corpo.map((b) =>
+              b.t === 'p' ? (
+                <p class="txt" set:html={inline(b.txt)} />
+              ) : b.t === 'destaque' ? (
+                <p class="destaque" set:html={inline(b.txt)} />
+              ) : b.t === 'brado' ? (
+                <p class="brado">{b.txt}</p>
+              ) : b.t === 'citacao' ? (
+                <blockquote class="citacao">
+                  <p>{b.txt}</p>
+                </blockquote>
+              ) : b.t === 'obras' ? (
+                <ul class="obras">
+                  {b.itens.map((o) => (
+                    <li class="obras__item">{o}</li>
+                  ))}
+                </ul>
+              ) : (
+                <ul class="passos">
+                  {b.itens.map((p) => (
+                    <li class="passos__item">{p}</li>
+                  ))}
+                </ul>
+              )
+            )}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .hist {
+    --rail: calc(96 * var(--u));
+    position: relative;
+    background: var(--c-bg);
+    padding: calc(150 * var(--u)) calc(160 * var(--u)) calc(180 * var(--u));
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .hist__cabeca {
+    max-width: calc(1600 * var(--u));
+    margin: 0 auto calc(120 * var(--u));
+  }
+
+  .hist__eyebrow {
+    margin: 0 0 calc(34 * var(--u));
+    display: flex;
+    align-items: center;
+    gap: calc(16 * var(--u));
+    font-family: var(--font-mono);
+    font-size: clamp(12px, calc(20 * var(--u)), 22px);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  .hist__ponto {
+    width: clamp(8px, calc(14 * var(--u)), 15px);
+    height: clamp(8px, calc(14 * var(--u)), 15px);
+    border-radius: 50%;
+    background: var(--c-live);
+    box-shadow: 0 0 calc(16 * var(--u)) var(--c-live);
+  }
+
+  .hist__titulo {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(10 * var(--u));
+    max-width: 18ch;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(28px, calc(70 * var(--u)), 82px);
+    line-height: 1.12;
+    text-transform: uppercase;
+  }
+
+  /* a segunda linha é a virada da frase */
+  .hist__linha:last-child {
+    color: var(--c-live);
+  }
+
+  /* ---------------- linha do tempo ---------------- */
+
+  .linha {
+    position: relative;
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    max-width: calc(1600 * var(--u));
+  }
+
+  /* o fio contínuo atrás dos nós */
+  .linha::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--rail) / 2);
+    top: 0;
+    bottom: calc(60 * var(--u));
+    width: 1px;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      rgba(255, 255, 255, 0.16) 6%,
+      rgba(255, 255, 255, 0.16) 88%,
+      transparent
+    );
+  }
+
+  .cap {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    gap: calc(50 * var(--u));
+  }
+
+  .cap + .cap {
+    margin-top: calc(130 * var(--u));
+  }
+
+  .cap__rail {
+    position: relative;
+  }
+
+  .cap__no {
+    position: sticky;
+    top: calc(40 * var(--u));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--rail);
+    height: var(--rail);
+    margin-left: 0;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 50%;
+    /* o fundo sólido é o que "fura" o fio por trás */
+    background: var(--c-bg);
+    font-family: var(--font-mono);
+    font-size: clamp(12px, calc(22 * var(--u)), 24px);
+    color: rgba(255, 255, 255, 0.5);
+    transition:
+      color 500ms var(--ease-out),
+      border-color 500ms var(--ease-out),
+      box-shadow 500ms var(--ease-out);
+  }
+
+  .cap[data-visto] .cap__no {
+    color: var(--c-live);
+    border-color: var(--c-live);
+    box-shadow: 0 0 calc(24 * var(--u)) -4px var(--c-live);
+  }
+
+  .cap__corpo {
+    /* medida de leitura: além disso a linha fica cansativa */
+    max-width: 66ch;
+    padding-top: calc(16 * var(--u));
+  }
+
+  .cap__marco {
+    margin: 0 0 calc(14 * var(--u));
+    font-family: var(--font-mono);
+    font-size: clamp(11px, calc(18 * var(--u)), 20px);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--c-live);
+  }
+
+  .cap__titulo {
+    margin: 0 0 calc(44 * var(--u));
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(21px, calc(42 * var(--u)), 48px);
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .cap__subtitulo {
+    display: block;
+    margin-top: calc(10 * var(--u));
+    color: var(--c-live);
+  }
+
+  /* ---------------- blocos de texto ---------------- */
+
+  .txt {
+    margin: 0 0 calc(20 * var(--u));
+    font-family: var(--font-text);
+    font-size: clamp(16px, calc(25 * var(--u)), 27px);
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.76);
+  }
+
+  .txt :global(strong) {
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .txt :global(em) {
+    font-style: italic;
+  }
+
+  .destaque {
+    margin: calc(46 * var(--u)) 0;
+    padding-left: calc(34 * var(--u));
+    border-left: 2px solid var(--c-live);
+    font-family: var(--font-text);
+    font-size: clamp(19px, calc(34 * var(--u)), 38px);
+    line-height: 1.4;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .destaque :global(strong) {
+    font-weight: 600;
+  }
+
+  .brado {
+    margin: calc(56 * var(--u)) 0;
+    font-family: var(--font-display);
+    font-size: clamp(23px, calc(52 * var(--u)), 60px);
+    line-height: 1.15;
+    text-transform: uppercase;
+    color: var(--c-live);
+  }
+
+  .citacao {
+    margin: calc(46 * var(--u)) 0;
+    padding: 0;
+  }
+
+  .citacao p {
+    margin: 0;
+    font-family: var(--font-text);
+    font-style: italic;
+    font-size: clamp(18px, calc(32 * var(--u)), 36px);
+    line-height: 1.45;
+    color: #fff;
+  }
+
+  .citacao p::before {
+    content: '“';
+  }
+
+  .citacao p::after {
+    content: '”';
+  }
+
+  /* os filmes que puxaram tudo */
+  .obras {
+    list-style: none;
+    margin: calc(34 * var(--u)) 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(14 * var(--u));
+  }
+
+  .obras__item {
+    padding: calc(12 * var(--u)) calc(24 * var(--u));
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    font-family: var(--font-text);
+    font-style: italic;
+    font-size: clamp(13px, calc(21 * var(--u)), 23px);
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .passos {
+    list-style: none;
+    margin: calc(42 * var(--u)) 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(18 * var(--u));
+  }
+
+  .passos__item {
+    position: relative;
+    padding-left: calc(40 * var(--u));
+    font-family: var(--font-text);
+    font-size: clamp(16px, calc(25 * var(--u)), 27px);
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .passos__item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: calc(22 * var(--u));
+    height: 1px;
+    background: var(--c-live);
+  }
+
+  /* ---------------- entrada ---------------- */
+
+  /* Progressive enhancement: sem JS ou com prefers-reduced-motion nada disso
+     é aplicado e os capítulos já nascem visíveis. */
+  .hist[data-anim] .cap {
+    opacity: 0;
+    transform: translateY(calc(26 * var(--u)));
+    transition:
+      opacity 700ms var(--ease-out),
+      transform 700ms var(--ease-out);
+  }
+
+  .hist[data-anim] .cap[data-visto] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ---------------- mobile ---------------- */
+
+  @media (max-width: 900px) {
+    .hist {
+      --rail: calc(76 * var(--u));
+      padding: calc(140 * var(--u)) calc(90 * var(--u)) calc(160 * var(--u));
+    }
+
+    .cap {
+      /* o rail vira um fio fino à esquerda: numeral acima do texto ocuparia
+         uma linha inteira à toa numa tela estreita */
+      grid-template-columns: var(--rail) minmax(0, 1fr);
+      gap: calc(28 * var(--u));
+    }
+
+    .cap + .cap {
+      margin-top: calc(110 * var(--u));
+    }
+
+    .cap__no {
+      position: static;
+      font-size: clamp(11px, calc(20 * var(--u)), 22px);
+    }
+
+    .cap__corpo {
+      padding-top: calc(10 * var(--u));
+      max-width: none;
+    }
+
+    .destaque {
+      padding-left: calc(26 * var(--u));
+    }
+  }
+</style>
+
+<script>
+  const secao = document.querySelector<HTMLElement>('.hist');
+  const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (secao && 'IntersectionObserver' in window) {
+    const caps = [...secao.querySelectorAll<HTMLElement>('.cap')];
+
+    // sem isto os capítulos já estão visíveis; é o JS que os esconde pra animar
+    if (!reduzir.matches) secao.dataset.anim = '';
+
+    const obs = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (!e.isIntersecting) continue;
+          (e.target as HTMLElement).dataset.visto = '';
+          obs.unobserve(e.target);
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.08 }
+    );
+
+    for (const c of caps) obs.observe(c);
+  }
+</script>
